@@ -1,0 +1,21 @@
+# Environments
+.venv/
+venv/
+
+# IDE
+.idea/
+.vscode/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Data (large files are referenced in README, not committed)
+data/*.csv
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Models
+models/*.joblib
