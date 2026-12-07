@@ -86,7 +86,7 @@ if __name__ == '__main__':
     pipe = train_model(rft, X_train, Y_train, DESCRIPTORS)
     metrics = metric_eval(pipe, X_valid, Y_valid)
     print(metrics)
-    joblib.dump(pipe, 'models/herg_rf.joblib')
+    joblib.dump(pipe, 'models/herg_rf.joblib', compress=3)
     table_pca, pca = train_PCA(X_train, Y_train)
     joblib.dump(pca, 'models/pca.joblib')
     table_pca.to_csv('models/table_pca.csv', index=False)

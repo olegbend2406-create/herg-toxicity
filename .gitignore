@@ -16,6 +16,3 @@ data/*.csv
 
 # Notebooks
 .ipynb_checkpoints/
-
-# Models
-models/*.joblib

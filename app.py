@@ -11,6 +11,7 @@ from features import DESCRIPTORS
 @st.cache_resource
 def load_model():
     return joblib.load('models/herg_rf.joblib')
+@st.cache_resource
 def load_pca():
     return joblib.load('models/pca.joblib')
 @st.cache_data
@@ -48,8 +49,7 @@ if smiles:
             else:
                 col.error(text)
 
-        X_scaled = pca.named_steps['scale'].transform(X[DESCRIPTORS])
-        point = pca.transform(X_scaled)
+        point = pca.transform(X[DESCRIPTORS])
         fig, ax = plt.subplots(figsize=(6, 5))
         nontox = table[table['ACTIVITY'] == 0]
         tox = table[table['ACTIVITY'] == 1]
@@ -62,7 +62,7 @@ if smiles:
                    label='Your molecule', zorder=5)
         ax.set_xlabel('PC1')
         ax.set_ylabel('PC2')
-        ax.set_title('Chemical space (PCA, 72,5% variance explained)')
+        ax.set_title('Chemical space (PCA, 72.5% variance explained)')
         ax.legend()
 
         st.pyplot(fig)
