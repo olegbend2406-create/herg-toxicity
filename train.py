@@ -14,6 +14,9 @@ from sklearn.metrics import (
     confusion_matrix)
 import joblib
 from sklearn.decomposition import PCA
+import numpy as np
+from config import THRESHOLD
+
 
 def train_model(estimator, X_train, Y_train, descriptors):
 
@@ -28,16 +31,17 @@ def train_model(estimator, X_train, Y_train, descriptors):
 
     return pipe
 
-def metric_eval(model, X_valid, Y_valid):
+def metric_eval(model, X_valid, Y_valid, threshold=THRESHOLD):
 
-    y_pred = model.predict(X_valid)
     y_proba = model.predict_proba(X_valid)[:, 1]
+    verdict = (y_proba >= threshold).astype(int)
     metrics = {
     "Model": f"{model.named_steps['model']}",
-    "Accuracy": accuracy_score(Y_valid, y_pred),
-    "MCC": matthews_corrcoef(Y_valid, y_pred),
+    "Accuracy": accuracy_score(Y_valid, verdict),
+    "MCC": matthews_corrcoef(Y_valid, verdict),
     "ROC-AUC": roc_auc_score(Y_valid, y_proba),
-    "PR-AUC": average_precision_score(Y_valid, y_proba)}
+    "PR-AUC": average_precision_score(Y_valid, y_proba),
+    'Threshold': threshold}
 
     for name, val in metrics.items():
         if isinstance(val, str):
@@ -46,10 +50,10 @@ def metric_eval(model, X_valid, Y_valid):
             print(f"{name:10s}: {val:.4f}")
 
     print("\nConfusion Matrix:")
-    print(confusion_matrix(Y_valid, y_pred))
+    print(confusion_matrix(Y_valid, verdict))
 
     print("\nClassification report:")
-    print(classification_report(Y_valid, y_pred, target_names=["Non-toxic (0)", "Toxic (1)"]))
+    print(classification_report(Y_valid, verdict, target_names=["Non-toxic (0)", "Toxic (1)"]))
 
     return metrics
 
@@ -60,6 +64,24 @@ def train_PCA(X_train, Y_train):
     table = pd.DataFrame(coords, columns=['X', 'Y'])
     table['ACTIVITY'] = Y_train
     return table, space
+
+def threshold_scan(model,X_valid, Y_valid):
+
+    thresholds = np.arange(0.05,1,0.05)
+
+    metrics = []
+    y_proba = model.predict_proba(X_valid)[:, 1]
+
+    for t in thresholds:
+        pred_0_1 = (y_proba >= t).astype(int)
+        tn, fp, fn, tp = confusion_matrix(Y_valid, pred_0_1).ravel()
+        sensitivity = tp / (tp + fn)
+        specificity = tn / (tn + fp)
+        MCC = matthews_corrcoef(Y_valid, pred_0_1)
+        final = {"sensitivity": sensitivity, "specificity": specificity, "MCC": MCC, "Threshold": round(t,2)}
+        metrics.append(final)
+
+    return metrics
 
 if __name__ == '__main__':
 
@@ -84,10 +106,20 @@ if __name__ == '__main__':
 
     rft = RandomForestClassifier(n_estimators=300, n_jobs=-1, random_state=42)
     pipe = train_model(rft, X_train, Y_train, DESCRIPTORS)
+
+    print('=== VALIDATION ===')
     metrics = metric_eval(pipe, X_valid, Y_valid)
-    print(metrics)
+
+    go = True
+    if go:
+        print('=== TEST (held-out) ===')
+        test = metric_eval(pipe, X_test, Y_test)
+
+
     joblib.dump(pipe, 'models/herg_rf.joblib', compress=3)
     table_pca, pca = train_PCA(X_train, Y_train)
     joblib.dump(pca, 'models/pca.joblib')
     table_pca.to_csv('models/table_pca.csv', index=False)
     print(pca.named_steps['pca'].explained_variance_ratio_)
+    scan = threshold_scan(pipe, X_valid, Y_valid)
+    print(pd.DataFrame(scan))

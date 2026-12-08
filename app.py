@@ -1,12 +1,12 @@
 import streamlit as st
 import joblib
 import pandas as pd
-from features import build_features
 from chem import prepare_smiles, lipinski_validation
 from rdkit.Chem import Draw
 from streamlit_ketcher import st_ketcher
 import matplotlib.pyplot as plt
-from features import DESCRIPTORS
+from features import DESCRIPTORS, build_features
+from config import THRESHOLD
 
 @st.cache_resource
 def load_model():
@@ -22,7 +22,6 @@ model = load_model()
 pca = load_pca()
 table = load_table()
 
-THRESHOLD = 0.5
 st.title("hERG toxicity app")
 smiles_input = st.text_input("Enter SMILES (optional)")
 smiles = st_ketcher(smiles_input)
@@ -36,10 +35,11 @@ if smiles:
         proba = model.predict_proba(X)[0, 1]
         img_u = Draw.MolToImage(mol)
         st.image(img_u, caption="Standardized structure used for prediction", width=350)
-        if proba > THRESHOLD:
+        if proba >= THRESHOLD:
             st.error(f"High hERG risk — {proba:.0%}")
         else:
             st.success(f"Low hERG risk — {proba:.0%}")
+        st.success("The prediction based on standardized Threshold 0.45")
         props = lipinski_validation(mol)
         cols = st.columns(len(props))
         for col, p in zip(cols, props):
