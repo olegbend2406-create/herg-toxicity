@@ -11,7 +11,7 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 
-# Data (large files are referenced in README, not committed)
+# Data (large files are referenced in README.md, not committed)
 data/*.csv
 
 # Notebooks
